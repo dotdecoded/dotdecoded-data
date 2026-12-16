@@ -1,0 +1,5 @@
+# Data is never committed: it comes from the dotdecoded/dotdecoded data-* release at deploy time.
+_site/
+data/
+*.json
+*.tar.gz

@@ -1,0 +1,71 @@
+# Publish the DOTDecoded data files to GitHub Pages (this repo's site).
+# The data is NEVER committed here: each run downloads data.tar.gz from the newest "data-*" release
+# of dotdecoded/dotdecoded (public), unpacks it, and publishes only the contents of data/ at the site root
+# (data/meta.json -> /meta.json, data/carriers/0001.json -> /carriers/0001.json, ...).
+# Runs by hand (Actions -> Deploy data -> Run workflow, optional tag) or on a repository_dispatch of
+# type "data-release" (sent by dotdecoded/dotdecoded's deploy when it has a token; client_payload.tag optional).
+name: Deploy data
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag in dotdecoded/dotdecoded (blank = newest data-* release)'
+        required: false
+        default: ''
+  repository_dispatch:
+    types: [data-release]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the data release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SRC: dotdecoded/dotdecoded
+          WANT: ${{ github.event.inputs.tag || github.event.client_payload.tag || '' }}
+        run: |
+          tag="$WANT"
+          if [ -z "$tag" ]; then
+            tag=$(gh release list -R "$SRC" --limit 50 --json tagName,isDraft,createdAt \
+                  --jq '[.[] | select(.isDraft | not) | select(.tagName | startswith("data-"))] | sort_by(.createdAt) | last | .tagName')
+          fi
+          case "$tag" in data-*) ;; *) echo "No data-* release found (got '$tag')"; exit 1 ;; esac
+          echo "Using data release $tag"
+          gh release download "$tag" -R "$SRC" --pattern 'data.tar.gz' --dir /tmp
+          mkdir -p /tmp/unpack
+          tar -xzf /tmp/data.tar.gz -C /tmp/unpack
+          test -f /tmp/unpack/data/meta.json
+          # The published site is data/ itself, plus .nojekyll (files starting with _ must be served).
+          mv /tmp/unpack/data _site
+          cp .nojekyll _site/.nojekyll
+          # A CNAME file is only a marker for a custom domain; the domain itself is set in Settings -> Pages.
+          if [ -f CNAME ]; then cp CNAME _site/CNAME; fi
+          echo "$tag" > _site/release.txt
+          echo "files: $(find _site -type f | wc -l)  size: $(du -sh _site | cut -f1)"
+          # GitHub Pages refuses sites over 1 GB: fail here, with the number, rather than at upload.
+          bytes=$(find _site -type f -print0 | xargs -0 stat -c %s | awk '{s+=$1} END {print s+0}')
+          echo "bytes: $bytes"; [ "$bytes" -lt 1000000000 ] || { echo "Data site is over 1 GB"; exit 1; }
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
