@@ -1,6 +1,6 @@
 # Publish the DOTDecoded data files to GitHub Pages (this repo's site).
 # The data is NEVER committed here: each run downloads data.tar.gz from the newest "data-*" release
-# of dotdecoded/dotdecoded (public), unpacks it, and publishes only the contents of data/ at the site root
+# (by publishedAt) of dotdecoded/dotdecoded (public), unpacks it, and publishes only the contents of data/ at the site root
 # (data/meta.json -> /meta.json, data/carriers/0001.json -> /carriers/0001.json, ...).
 # Runs by hand (Actions -> Deploy data -> Run workflow, optional tag) or on a repository_dispatch of
 # type "data-release" (sent by dotdecoded/dotdecoded's deploy when it has a token; client_payload.tag optional).
@@ -43,8 +43,10 @@ jobs:
         run: |
           tag="$WANT"
           if [ -z "$tag" ]; then
-            tag=$(gh release list -R "$SRC" --limit 50 --json tagName,isDraft,createdAt \
-                  --jq '[.[] | select(.isDraft | not) | select(.tagName | startswith("data-"))] | sort_by(.createdAt) | last | .tagName')
+            # Newest by publishedAt: createdAt is the date of the commit a release points at, so two releases
+            # on the same commit tie and an older commit sorts first (same rule as dotdecoded/dotdecoded).
+            tag=$(gh release list -R "$SRC" --limit 50 --json tagName,isDraft,publishedAt \
+                  --jq '[.[] | select(.isDraft | not) | select(.tagName | startswith("data-"))] | sort_by(.publishedAt) | last | .tagName')
           fi
           case "$tag" in data-*) ;; *) echo "No data-* release found (got '$tag')"; exit 1 ;; esac
           echo "Using data release $tag"

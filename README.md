@@ -4,7 +4,7 @@ Static data files for [dotdecoded.com](https://dotdecoded.com), served by GitHub
 site stays well under the 1 GB Pages limit.
 
 - **Nothing is committed here but this README, `.nojekyll`, `.gitignore` and the workflow.** The data
-  comes from the newest `data-*` release of [dotdecoded/dotdecoded](https://github.com/dotdecoded/dotdecoded)
+  comes from the newest `data-*` release (by `publishedAt`; `-f tag=` picks another) of [dotdecoded/dotdecoded](https://github.com/dotdecoded/dotdecoded)
   (`data.tar.gz`, which unpacks to `data/`). Never commit data files to this repo.
 - `.github/workflows/deploy.yml` downloads that release, publishes the contents of `data/` at the site
   root, and fails if the site is over 1 GB. `release.txt` at the root names the release that is live.
@@ -30,4 +30,4 @@ Live at `https://data.dotdecoded.com/` (set 2026-12-16). `https://dotdecoded.git
   record to DNS only.
 - The domain is set in Settings -> Pages (`gh api -X PUT repos/dotdecoded/dotdecoded-data/pages -f cname=data.dotdecoded.com`);
   the `CNAME` file is a marker the workflow copies into the site.
-- The main site reads it from `DATA_BASE` in `assets/js/config.js`.
+- The main site reads it from `DATA_BASE` in `assets/js/core.js`.
