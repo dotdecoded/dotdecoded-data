@@ -20,13 +20,14 @@ site stays well under the 1 GB Pages limit.
    `DATA_DISPATCH_TOKEN` secret.
 3. Deploy the main site (it reads the same release at build time).
 
-## Custom domain (not set yet)
+## Custom domain
 
-To serve from `https://data.dotdecoded.com/`:
+Live at `https://data.dotdecoded.com/` (set 2026-12-16). `https://dotdecoded.github.io/dotdecoded-data/` is the fallback.
 
-1. DNS: `CNAME  data  ->  dotdecoded.github.io`
-2. Settings -> Pages -> Custom domain `data.dotdecoded.com` (or
-   `gh api -X PUT repos/dotdecoded/dotdecoded-data/pages -f cname=data.dotdecoded.com`), then Enforce HTTPS
-   once the certificate is issued. Optionally add a `CNAME` file containing `data.dotdecoded.com`
-   (the workflow copies it into the site).
-3. In the main repo change `DATA_BASE` in `assets/js/config.js` to `https://data.dotdecoded.com/` and deploy.
+- DNS: `data` is a CNAME to `dotdecoded.github.io`, currently proxied by Cloudflare (orange cloud). It works
+  because GitHub Pages answers plain HTTP for the domain and Cloudflare adds HTTPS. GitHub cannot issue its own
+  certificate behind the proxy, so "Enforce HTTPS" stays off here; to use GitHub's certificate instead, switch the
+  record to DNS only.
+- The domain is set in Settings -> Pages (`gh api -X PUT repos/dotdecoded/dotdecoded-data/pages -f cname=data.dotdecoded.com`);
+  the `CNAME` file is a marker the workflow copies into the site.
+- The main site reads it from `DATA_BASE` in `assets/js/config.js`.
